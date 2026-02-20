@@ -1,0 +1,288 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PSA → Selexol Upgrade Economics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div>
+        <div class="brand-title">PSA → Selexol Upgrade Economics</div>
+        <div class="brand-subtitle">Executive screening for RNG value uplift</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="shareLinkBtn" class="btn secondary">Copy Share Link</button>
+      <button id="exportCsvBtn" class="btn">Export Scenarios CSV</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="base">Base Case</button>
+    <button class="tab" data-tab="scenarios">Scenario Comparison</button>
+    <button class="tab" data-tab="sensitivity">Sensitivity</button>
+  </nav>
+
+  <main>
+    <section id="tab-base" class="tab-panel active">
+      <div class="layout">
+        <div class="left-col">
+          <div class="card">
+            <h3>Feed</h3>
+            <div class="grid-2">
+              <label>Flow <span class="unit">SCFM</span>
+                <input type="number" id="feedFlow" step="10" />
+              </label>
+              <label>Methane (wet) <span class="unit">%</span>
+                <input type="number" id="feedCh4" step="0.1" />
+              </label>
+              <label>HHV <span class="unit">Btu/scf</span>
+                <input type="number" id="feedHHV" step="1" />
+              </label>
+              <label>Uptime <span class="unit">%</span>
+                <input type="number" id="feedUptime" step="0.1" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Performance</h3>
+            <div class="grid-3">
+              <div class="subcard">
+                <h4>PSA</h4>
+                <label>Recovery <span class="unit">%</span>
+                  <input type="number" id="psaRecovery" step="0.1" />
+                </label>
+                <label>Fuel gas <span class="unit">SCFM</span>
+                  <input type="number" id="psaFuel" step="0.1" />
+                </label>
+                <label>Availability <span class="unit">%</span>
+                  <input type="number" id="psaAvailability" step="0.1" />
+                </label>
+              </div>
+              <div class="subcard">
+                <h4>Selexol</h4>
+                <label>Recovery <span class="unit">%</span>
+                  <input type="number" id="selexolRecovery" step="0.1" />
+                </label>
+                <label>Fuel gas <span class="unit">SCFM</span>
+                  <input type="number" id="selexolFuel" step="0.01" />
+                </label>
+                <label>Availability <span class="unit">%</span>
+                  <input type="number" id="selexolAvailability" step="0.1" />
+                </label>
+              </div>
+              <div class="subcard note">
+                <h4>Fuel Gas</h4>
+                <p>Penalty valued at <strong>gas price only</strong>. RINs do not apply.</p>
+              </div>
+            </div>
+            <div id="perfWarnings" class="inline-warnings"></div>
+          </div>
+
+          <div class="card">
+            <h3>Economics / Value Stack</h3>
+            <div class="grid-3">
+              <label>Gas price <span class="unit">$/MMBtu</span>
+                <input type="number" id="gasPrice" step="0.01" />
+              </label>
+              <label>RIN price <span class="unit">$/RIN</span>
+                <input type="number" id="rinPrice" step="0.01" />
+              </label>
+              <label>RIN yield <span class="unit">RIN/MMBtu</span>
+                <input type="number" id="rinYield" step="0.001" />
+              </label>
+              <label>Realization factor <span class="unit">x</span>
+                <input type="number" id="realization" step="0.01" />
+              </label>
+              <label>Discount rate <span class="unit">%</span>
+                <input type="number" id="discountRate" step="0.1" />
+              </label>
+              <label>Project life <span class="unit">years</span>
+                <input type="number" id="projectLife" step="1" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Upgrade Cost & Incentives</h3>
+            <label>Total Upgrade CAPEX <span class="unit">$</span>
+              <input type="number" id="capex" step="10000" />
+            </label>
+            <div class="tooltip">
+              Includes Selexol towers, added compressor stage, construction, demolition/demob, brownfield installation.
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="incentiveToggle" />
+              Enable incentives
+            </label>
+            <div id="incentiveFields" class="grid-3 hidden">
+              <label>45Z ITC <span class="unit">% of CAPEX</span>
+                <input type="number" id="itcPct" step="0.1" />
+              </label>
+              <label>Grant <span class="unit">$</span>
+                <input type="number" id="grant" step="10000" />
+              </label>
+              <label>Production credit <span class="unit">$/MMBtu</span>
+                <input type="number" id="prodCredit" step="0.01" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Advanced</h3>
+            <label class="toggle">
+              <input type="checkbox" id="effectiveToggle" checked />
+              Compute effective value from Gas + RINs
+            </label>
+            <div class="grid-2">
+              <label>Effective value <span class="unit">$/MMBtu</span>
+                <input type="number" id="effectiveValue" step="0.01" />
+              </label>
+              <div class="hint">
+                When direct mode is used, effective value is combined with production credit.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-col">
+          <div class="sticky">
+            <div class="card outputs">
+              <h3>Upgrade Summary</h3>
+              <div class="metric">
+                <span>Incremental annual value</span>
+                <strong id="deltaValue">-</strong>
+              </div>
+              <div class="metric">
+                <span>Payback</span>
+                <strong id="paybackValue">-</strong>
+              </div>
+              <div class="metric">
+                <span>NPV</span>
+                <strong id="npvValue">-</strong>
+              </div>
+              <div class="metric">
+                <span>IRR</span>
+                <strong id="irrValue">-</strong>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Calculation Trace</h3>
+              <details>
+                <summary>View intermediate values</summary>
+                <div class="trace" id="calcTrace"></div>
+              </details>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Net Annual Value</h3>
+            <canvas id="netValueChart" height="160"></canvas>
+          </div>
+
+          <div class="card">
+            <h3>Cumulative Discounted Cashflow</h3>
+            <canvas id="cashflowChart" height="180"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-scenarios" class="tab-panel">
+      <div class="layout single">
+        <div class="card">
+          <h3>Scenario Builder</h3>
+          <div class="grid-3">
+            <label>Name
+              <input type="text" id="scenarioName" placeholder="Scenario name" />
+            </label>
+            <label>RIN price override <span class="unit">$/RIN</span>
+              <input type="number" id="scenarioRin" step="0.01" placeholder="(optional)" />
+            </label>
+            <label>CAPEX override <span class="unit">$</span>
+              <input type="number" id="scenarioCapex" step="10000" placeholder="(optional)" />
+            </label>
+            <label>PSA recovery override <span class="unit">%</span>
+              <input type="number" id="scenarioPsaRec" step="0.1" placeholder="(optional)" />
+            </label>
+            <label>Selexol recovery override <span class="unit">%</span>
+              <input type="number" id="scenarioSelRec" step="0.1" placeholder="(optional)" />
+            </label>
+            <label>Uptime override <span class="unit">%</span>
+              <input type="number" id="scenarioUptime" step="0.1" placeholder="(optional)" />
+            </label>
+          </div>
+          <div class="grid-2">
+            <label>Effective value override <span class="unit">$/MMBtu</span>
+              <input type="number" id="scenarioEffective" step="0.01" placeholder="(optional)" />
+            </label>
+            <label>Gas price override <span class="unit">$/MMBtu</span>
+              <input type="number" id="scenarioGas" step="0.01" placeholder="(optional)" />
+            </label>
+          </div>
+          <div class="actions">
+            <button id="addScenarioBtn" class="btn">Add Scenario</button>
+            <div class="preset-group">
+              <button class="btn secondary preset" data-preset="lowCredits">Low credits</button>
+              <button class="btn secondary preset" data-preset="highCredits">High credits</button>
+              <button class="btn secondary preset" data-preset="lowRecovery">Low recovery delta</button>
+              <button class="btn secondary preset" data-preset="highCapex">High CAPEX</button>
+            </div>
+          </div>
+          <div id="scenarioWarning" class="inline-warnings"></div>
+        </div>
+
+        <div class="card">
+          <h3>Scenario Comparison</h3>
+          <div class="table-wrap">
+            <table id="scenarioTable">
+              <thead>
+                <tr>
+                  <th>Scenario</th>
+                  <th>Δ Value ($/yr)</th>
+                  <th>Payback</th>
+                  <th>NPV</th>
+                  <th>IRR</th>
+                  <th>Load</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="hint">Click “Load” to apply scenario overrides to Base Case.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-sensitivity" class="tab-panel">
+      <div class="layout single">
+        <div class="card">
+          <h3>One-way Sensitivity (NPV)</h3>
+          <div class="sensitivity-grid" id="sensitivitySliders"></div>
+        </div>
+
+        <div class="card">
+          <h3>Tornado Chart</h3>
+          <canvas id="tornadoChart" height="220"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Static app • All calculations run in-browser • Shareable via URL</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
